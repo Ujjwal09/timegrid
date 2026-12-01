@@ -43,8 +43,8 @@
     getMotivation: () => Promise.resolve({ reels: LS('reels', []), notes: [] }),
     setReels: r => { SS('reels', r); return noop(); },
     setNotes: noop,
-    getHabits: k => Promise.resolve(LS('habits:' + k, { checks: {}, notes: {} })),
-    setHabits: (k, d) => { SS('habits:' + k, d); return noop(); },
+    getHabitChecks: () => Promise.resolve(LS('habitChecks', {})),
+    setHabitChecks: checks => { SS('habitChecks', checks); return noop(); },
     getWeekly: k => Promise.resolve(LS('weekly:' + k, { top: [{ text: '', done: false }, { text: '', done: false }, { text: '', done: false }], adhoc: [] })),
     setWeekly: (k, d) => { SS('weekly:' + k, d); return noop(); },
 
