@@ -212,7 +212,7 @@
   </div>
 
   <div class="card">
-    <h2>TASKS
+    <h2>DAILY TASKS
       <span class="spacer"></span>
       <div class="datenav">
         <button id="dtPrev">‹</button>
@@ -284,6 +284,24 @@
     <div class="reels" id="reels"></div>
     <div class="mempty" id="reelsEmpty" style="display:none">No reels yet — paste a public reel URL above.</div>
     <div class="hint" style="margin-top:12px">Reels play from Instagram (needs internet, public reels only). Click a reel to play.</div>
+  </div>
+
+  <div class="card">
+    <h2>TASK BACKLOG</h2>
+    <div class="addrow">
+      <input id="blInput" placeholder="Add a task to your backlog…" autocomplete="off">
+      <button id="blAdd">Add</button>
+    </div>
+    <table>
+      <thead><tr><th class="c"></th><th>Task</th><th class="d">Started</th><th class="o">Days open</th></tr></thead>
+      <tbody id="blActiveRows"></tbody>
+    </table>
+    <div id="blActiveEmpty" class="tempty" style="display:none">No open tasks — add one above.</div>
+    <div class="foldhdr" id="blCompletedHdr">▸ Completed (<span id="blDoneCount">0</span>)</div>
+    <table id="blCompletedTable" style="display:none;margin-top:8px">
+      <thead><tr><th class="c"></th><th>Task</th><th class="d">Completed</th><th class="o">Took</th></tr></thead>
+      <tbody id="blCompletedRows"></tbody>
+    </table>
   </div>
 
   <div class="ovl" id="hOvl">

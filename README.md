@@ -34,7 +34,8 @@ Reachable via **Analytics ↗** in the tracker; a **▦** button in the Analytic
 - **Daily** — a fixed checklist of 4 daily habits (ChatGPT discussion · System Design · Deconstruct a company · Gym), each with a checkbox and a **📝 note** (a small overlay to write that day's note). A **‹ date ›** stepper browses past days. Stored day-wise in the app, and each day is also written to a readable text file (see Storage).
 - **Category goals** — per-category completion bars toward the **10 / 24 / 50 / 100h** milestones (specific topics roll up to their category).
 - **Goals trend** — cumulative hours per category over time, with **D / W / M** views, week-end value labels, an adaptive 10→24→50→100 y-axis, and hover to see the nearest category's value.
-- **Tasks** — **date-based daily tasks**: a **‹ date ›** stepper (default **today**; step forward to plan coming days, back to review past ones), add/remove tasks per day, and a checkbox that **strikes the task off** and stamps the **completion time** (`done HH:MM`). Completed tasks sink to the bottom. Sits just below Weekly Priorities. Each completion's timestamp is stored locally for later "what did I do and when" analysis, and the list **syncs one-way to a Notion page** (see **Notion sync**).
+- **Daily Tasks** — **date-based tasks**: a **‹ date ›** stepper (default **today**; step forward to plan coming days, back to review past ones), add/remove tasks per day, and a checkbox that **strikes the task off** and stamps the **completion time** (`done HH:MM`). Completed tasks sink to the bottom. Sits just below Weekly Priorities. Each completion's timestamp is stored locally for later "what did I do and when" analysis, and the list **syncs one-way to a Notion page** (see **Notion sync**).
+- **Task Backlog** — a flat, date-less **repository** of things to do (the original Tasks list): add a task, check it off (moves to a collapsible *Completed* fold), each showing its start date and a **days-open** age (red past 7 days). Stored in `tasks[]`; no Notion sync. Sits at the **bottom** of the page.
 - **Daily utilisation** — 30-day bar trend with absolute hours labeled.
 - **5-week consistency heatmap**.
 - **Motivation** — save **Instagram reels** (paste a public reel URL; it embeds Instagram's player — needs internet, public reels only). Persists locally.
@@ -97,7 +98,7 @@ can be regenerated from `src/renderer/` and opened as `dashboard-preview.html`
 
 Plain JSON at `~/Library/Application Support/timegrid/timegrid-data.json`, shaped as
 `{ "days": { "YYYY-MM-DD": { "<slot 0..47>": "topic" } }, "plans": { "YYYY-MM-DD": { "<slot>": "topic" } }, "catMap": { "<topic>": "<category>" }, "settings": { "target": 8 }, "tasks": [...], "motivation": { "reels": [...], "notes": [...] }, "habits": { "YYYY-MM-DD": { "checks": {...}, "notes": {...} } }, "weekly": { "<Monday YYYY-MM-DD>": { "top": [{ "text", "done" }], "adhoc": [{ "id", "text", "done" }] } }, "dailyTasks": { "YYYY-MM-DD": { "headingId": "<notion block id|null>", "items": [{ "id", "name", "done", "doneAt", "notionBlockId" }] } } }`.
-The old flat `tasks` array and `motivation.notes` are retained as archives (no longer surfaced in the UI).
+The flat `tasks` array backs the **Task Backlog** card; `dailyTasks` backs the date-based **Daily Tasks** card. `motivation.notes` is retained as an archive (no longer surfaced in the UI).
 `days` holds actual (utilised) slots; `plans` holds intended slots; `catMap` rolls specific topics up to categories.
 Old flat `{ "YYYY-MM-DD": [...] }` files auto-migrate on load. Chosen over SQLite to stay
 dependency-free and avoid native builds against Electron's ABI.

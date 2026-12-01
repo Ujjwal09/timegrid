@@ -33,6 +33,13 @@
     getSettings: () => Promise.resolve({ target: LS('target', 8) }),
     setSetting: (k, v) => { if (k === 'target') SS('target', v); return noop(); },
     getCatMap: () => Promise.resolve(CATMAP),
+    getTasks: () => Promise.resolve(LS('tasks', [
+      { id: 'a', name: 'Product Management Agents', start: Date.now() - 11 * 864e5, done: false, doneAt: null },
+      { id: 'b', name: 'An Interactive Resume on Vercel', start: Date.now() - 4 * 864e5, done: false, doneAt: null },
+      { id: 'c', name: 'Evals', start: Date.now() - 2 * 864e5, done: false, doneAt: null },
+      { id: 'd', name: 'Claude Project Setup MD', start: Date.now() - 20 * 864e5, done: true, doneAt: Date.now() - 864e5 },
+    ])),
+    setTasks: t => { SS('tasks', t); return noop(); },
     getMotivation: () => Promise.resolve({ reels: LS('reels', []), notes: [] }),
     setReels: r => { SS('reels', r); return noop(); },
     setNotes: noop,

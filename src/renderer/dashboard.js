@@ -101,6 +101,9 @@ el('backBtn').onclick = () => window.tg.openTracker();
   // ---- tasks ----
   await initTasks();
 
+  // ---- task backlog (flat repository list) ----
+  initBacklog(await window.tg.getTasks());
+
   // ---- motivation (reels + notes) ----
   await initMotivation();
 })();
@@ -460,6 +463,57 @@ document.querySelectorAll('#viewSeg button').forEach(b => {
 });
 
 // ---- tasks ----
+// Task backlog: the flat, date-less repository of things to do (stored in tasks[]).
+// Add, check off (moves to a Completed fold), with days-open aging. No Notion sync.
+function initBacklog(loaded) {
+  let tasks = Array.isArray(loaded) ? loaded : [];
+  let showCompleted = false;
+  const save = () => window.tg.setTasks(tasks);
+
+  function render() {
+    const now = Date.now();
+    const activeT = tasks.filter(t => !t.done);
+    const doneT = tasks.filter(t => t.done);
+
+    el('blActiveRows').innerHTML = activeT.map(t => {
+      const age = daysBetween(t.start, now);
+      return `<tr data-id="${t.id}">
+        <td class="c"><span class="chk" data-id="${t.id}"></span></td>
+        <td class="tname">${escapeHtml(t.name)}</td>
+        <td class="d">${fmtDate(t.start)}</td>
+        <td class="o"><span class="agebadge ${age >= 7 ? 'warn' : ''}">${age}d</span></td>
+      </tr>`;
+    }).join('');
+    el('blActiveEmpty').style.display = activeT.length ? 'none' : '';
+
+    el('blDoneCount').textContent = doneT.length;
+    el('blCompletedHdr').firstChild.textContent = (showCompleted ? '▾ ' : '▸ ') + 'Completed (';
+    el('blCompletedTable').style.display = (showCompleted && doneT.length) ? '' : 'none';
+    el('blCompletedRows').innerHTML = doneT.map(t => `<tr class="done" data-id="${t.id}">
+        <td class="c"><span class="chk on" data-id="${t.id}"></span></td>
+        <td class="tname">${escapeHtml(t.name)}</td>
+        <td class="d">${fmtDate(t.doneAt)}</td>
+        <td class="o">${daysBetween(t.start, t.doneAt)}d</td>
+      </tr>`).join('');
+
+    document.querySelectorAll('#blActiveRows .chk, #blCompletedRows .chk').forEach(c => {
+      c.onclick = () => {
+        const t = tasks.find(x => x.id === c.dataset.id); if (!t) return;
+        t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(); render();
+      };
+    });
+  }
+  function addTask() {
+    const inp = el('blInput'); const name = inp.value.trim(); if (!name) return;
+    tasks.push({ id: Date.now() + '' + Math.random().toString(36).slice(2, 5), name, start: Date.now(), done: false, doneAt: null });
+    inp.value = ''; save(); render();
+  }
+  el('blAdd').onclick = addTask;
+  el('blInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+  el('blCompletedHdr').onclick = () => { showCompleted = !showCompleted; render(); };
+  render();
+}
+
 // Date-based daily tasks: a per-date list, navigable with ‹ ›, that syncs one-way
 // to Notion (handled in the main process). Completion records a local timestamp.
 async function initTasks() {
