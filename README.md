@@ -31,7 +31,7 @@ Reachable via **Analytics ↗** in the tracker; a **▦** button in the Analytic
 - **Daily target** box (default 8h) — drives every daily percentage; changes carry forward.
 - **KPI tiles** — Today, 7-day avg, Target-hit days, current streak (all vs. your target).
 - **Weekly Priorities** — your **top 3** focus items for the week plus an additive **ad-hoc** overflow list, each a checkbox + text (strike-through when done). A **‹ ›** stepper moves across calendar **Mon–Sun** weeks (past + current). Stored per week.
-- **Daily** — a fixed, **static checklist** of 4 daily habits (ChatGPT discussion · System Design · Deconstruct a company · Gym), each a checkbox. Not date-specific: a single check state that persists until you untick it (no date navigation, notes, or history).
+- **Daily** — a fixed checklist of 4 daily habits (ChatGPT discussion · System Design · Deconstruct a company · Gym), each with a checkbox and a **📝 note** (a small overlay to write that day's note). A **‹ date ›** stepper browses past days. Stored day-wise in the app, and each day is also written to a readable text file (see Storage).
 - **Category goals** — per-category completion bars toward the **10 / 24 / 50 / 100h** milestones (specific topics roll up to their category).
 - **Goals trend** — cumulative hours per category over time, with **D / W / M** views, week-end value labels, an adaptive 10→24→50→100 y-axis, and hover to see the nearest category's value.
 - **Daily Tasks** — **date-based tasks**: a **‹ date ›** stepper (default **today**; step forward to plan coming days, back to review past ones), add/remove tasks per day, and a checkbox that **strikes the task off** and stamps the **completion time** (`done HH:MM`). Completed tasks sink to the bottom. Sits just below Weekly Priorities. Each completion's timestamp is stored locally for later "what did I do and when" analysis, and the list **syncs one-way to a Notion page** (see **Notion sync**).
@@ -97,12 +97,12 @@ can be regenerated from `src/renderer/` and opened as `dashboard-preview.html`
 ## Storage
 
 Plain JSON at `~/Library/Application Support/timegrid/timegrid-data.json`, shaped as
-`{ "days": { "YYYY-MM-DD": { "<slot 0..47>": "topic" } }, "plans": { "YYYY-MM-DD": { "<slot>": "topic" } }, "catMap": { "<topic>": "<category>" }, "settings": { "target": 8 }, "tasks": [...], "motivation": { "reels": [...], "notes": [...] }, "habitChecks": { "<habitId>": true }, "weekly": { "<Monday YYYY-MM-DD>": { "top": [{ "text", "done" }], "adhoc": [{ "id", "text", "done" }] } }, "dailyTasks": { "YYYY-MM-DD": { "headingId": "<notion block id|null>", "items": [{ "id", "name", "done", "doneAt", "notionBlockId" }] } } }`.
-The flat `tasks` array backs the **Task Backlog** card; `dailyTasks` backs the date-based **Daily Tasks** card; `habitChecks` is the date-less **Daily** checklist state. `motivation.notes` and the old per-date `habits` collection are retained as archives (no longer surfaced in the UI).
+`{ "days": { "YYYY-MM-DD": { "<slot 0..47>": "topic" } }, "plans": { "YYYY-MM-DD": { "<slot>": "topic" } }, "catMap": { "<topic>": "<category>" }, "settings": { "target": 8 }, "tasks": [...], "motivation": { "reels": [...], "notes": [...] }, "habits": { "YYYY-MM-DD": { "checks": {...}, "notes": {...} } }, "weekly": { "<Monday YYYY-MM-DD>": { "top": [{ "text", "done" }], "adhoc": [{ "id", "text", "done" }] } }, "dailyTasks": { "YYYY-MM-DD": { "headingId": "<notion block id|null>", "items": [{ "id", "name", "done", "doneAt", "notionBlockId" }] } } }`.
+The flat `tasks` array backs the **Task Backlog** card; `dailyTasks` backs the date-based **Daily Tasks** card. `motivation.notes` is retained as an archive (no longer surfaced in the UI).
 `days` holds actual (utilised) slots; `plans` holds intended slots; `catMap` rolls specific topics up to categories.
 Old flat `{ "YYYY-MM-DD": [...] }` files auto-migrate on load. Chosen over SQLite to stay
 dependency-free and avoid native builds against Electron's ABI.
 
-The Daily checklist is a single date-less `habitChecks` map in the JSON store.
-(Earlier builds also wrote a per-day `notes/YYYY-MM-DD.txt` file and stored habits
-per date; that export was removed and the old `habits` data is kept only as an archive.)
+Daily habits are additionally written to a **readable text file per day** at
+`~/Library/Application Support/timegrid/notes/YYYY-MM-DD.txt` (for reference outside the app);
+the JSON store remains the source of truth.

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 let filePath;
-let cache = { days: {}, plans: {}, catMap: {}, settings: { target: 8 }, tasks: [], motivation: { reels: [], notes: [] }, habits: {}, weekly: {}, dailyTasks: {}, habitChecks: {} };
+let cache = { days: {}, plans: {}, catMap: {}, settings: { target: 8 }, tasks: [], motivation: { reels: [], notes: [] }, habits: {}, weekly: {}, dailyTasks: {} };
 
 // Back-compat: older days stored as arrays of slot indexes.
 function normalizeDay(v) {
@@ -33,7 +33,6 @@ function init(userDataDir) {
         notes: Array.isArray(raw.motivation && raw.motivation.notes) ? raw.motivation.notes : [],
       };
       cache.habits = (raw.habits && typeof raw.habits === 'object') ? raw.habits : {};
-      cache.habitChecks = (raw.habitChecks && typeof raw.habitChecks === 'object') ? raw.habitChecks : {};
       cache.weekly = (raw.weekly && typeof raw.weekly === 'object') ? raw.weekly : {};
       cache.dailyTasks = (raw.dailyTasks && typeof raw.dailyTasks === 'object') ? raw.dailyTasks : {};
     } else if (raw) {
@@ -111,13 +110,17 @@ function setNotes(notes) {
   flush();
 }
 
-// Daily checklist: a single, date-less set of habit check states { id: bool }.
-// (The old per-date `habits` collection is retained in the file as an archive.)
-function getHabitChecks() {
-  return cache.habitChecks || {};
+// Daily habits per day: { checks: { id: bool }, notes: { id: text } }
+function getHabits(dateKey) {
+  return cache.habits[dateKey] || { checks: {}, notes: {} };
 }
-function setHabitChecks(checks) {
-  cache.habitChecks = checks || {};
+function setHabits(dateKey, data) {
+  const checks = (data && data.checks) || {};
+  const notes = (data && data.notes) || {};
+  const anyCheck = Object.values(checks).some(Boolean);
+  const anyNote = Object.values(notes).some(t => (t || '').trim());
+  if (anyCheck || anyNote) cache.habits[dateKey] = { checks, notes };
+  else delete cache.habits[dateKey];
   flush();
 }
 
@@ -174,4 +177,4 @@ function removeDailyItem(date, id) {
   return day;
 }
 
-module.exports = { init, getDay, setDay, getAll, getPlan, setPlan, getCatMap, setCatMap, getSettings, setSetting, getTasks, setTasks, getMotivation, setReels, setNotes, getHabitChecks, setHabitChecks, getWeekly, setWeekly, getDailyDay, setDailyHeading, addDailyItem, setDailyItem, removeDailyItem };
+module.exports = { init, getDay, setDay, getAll, getPlan, setPlan, getCatMap, setCatMap, getSettings, setSetting, getTasks, setTasks, getMotivation, setReels, setNotes, getHabits, setHabits, getWeekly, setWeekly, getDailyDay, setDailyHeading, addDailyItem, setDailyItem, removeDailyItem };
