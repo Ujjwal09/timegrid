@@ -47,6 +47,12 @@
   .charttip .trow .sw{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
   .charttip .trow b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
   .charttip .ttot{border-top:1px solid var(--line);margin-top:5px;padding-top:5px;color:var(--muted)}
+  .gstat{font-size:13px;color:var(--text);margin:-6px 0 10px}
+  .gstat b{font-variant-numeric:tabular-nums}
+  .gstat .up,.gstat .down{margin-left:6px}
+  .gstat .up{color:var(--accent)}
+  .gstat .down{color:#f87171}
+  .gstat .muted{color:var(--muted);font-size:12px;margin-left:8px}
   .glegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
   .glegend .it{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .glegend .sw{width:10px;height:10px;border-radius:3px}
@@ -241,6 +247,7 @@
         <button data-v="W" class="on">W</button>
         <button data-v="M">M</button>
       </div></h2>
+    <div class="gstat" id="goalsStat"></div>
     <div id="goalsChart"></div>
     <div class="glegend" id="goalsLegend"></div>
   </div>

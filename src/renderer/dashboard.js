@@ -27,6 +27,7 @@ let goalsView = 'W';
 let goalDates = [];          // Date (midnight) per column, earliest..today
 let goalSeries = [];         // [{ name, color, cum: [] }]
 let goalDayHours = [];       // total hours actually logged each day (all categories), aligned to goalDates
+let goalDaySlots = [];       // logged slot numbers (0..47) per day, aligned to goalDates
 
 el('backBtn').onclick = () => window.tg.openTracker();
 
@@ -263,6 +264,7 @@ function buildGoalSeries(all, active) {
   goalDates = [];
   for (let t = earliest.getTime(); t <= today.getTime(); t += DAY) goalDates.push(new Date(t));
   goalDayHours = goalDates.map(d => Object.keys(all[keyOf(d)] || {}).length * 0.5);
+  goalDaySlots = goalDates.map(d => Object.keys(all[keyOf(d)] || {}).map(Number));
 
   goalSeries = [...names].map(name => {
     let acc = 0;
@@ -374,6 +376,26 @@ function renderGoals() {
     bars += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" fill="rgba(255,255,255,0.14)"></rect>`;
     if (goalsView !== 'D' && v > 0) bars += `<text x="${xk(k).toFixed(1)}" y="${(by - 4).toFixed(1)}" fill="var(--muted)" font-size="9" text-anchor="middle">${v}</text>`;
   });
+  // ---- trailing moving average of the bucket totals: 7 units in D view, 3 in W/M.
+  // Complete units only: the last bucket holds today (still in progress) so it's excluded.
+  // The current unit uses its projected total (see currentPace) and is drawn fainter.
+  const maN = goalsView === 'D' ? 7 : 3;
+  const cur = currentPace(maN);
+  const vals = totals.slice(); vals[nB - 1] = cur.proj;
+  const ma = vals.map((_, k) => {
+    if (k < maN - 1) return null;
+    let s = 0; for (let j = k - maN + 1; j <= k; j++) s += vals[j];
+    return +(s / maN).toFixed(1);
+  });
+  const ptOf = k => `${xk(k).toFixed(1)},${yR(ma[k]).toFixed(1)}`;
+  const maPts = ma.map((v, k) => v == null || k === nB - 1 ? null : ptOf(k)).filter(Boolean).join(' ');
+  const dotted = 'fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 6"';
+  let maLine = maPts ? `<polyline points="${maPts}" ${dotted} stroke="rgba(255,255,255,0.75)" stroke-linejoin="round"/>` : '';
+  if (ma[nB - 1] != null) {
+    const [cx, cy] = ptOf(nB - 1).split(',');
+    if (ma[nB - 2] != null) maLine += `<polyline points="${ptOf(nB - 2)} ${ptOf(nB - 1)}" ${dotted} stroke="rgba(255,255,255,0.4)"/>`;
+    maLine += `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--card)" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>`;
+  }
   let raxis = '';
   [0, 0.5, 1].forEach(f => { const val = Math.round(maxBar * f); raxis += `<text x="${pl + plotW + 6}" y="${(yR(val) + 3).toFixed(1)}" fill="var(--faint)" font-size="10">${val}h</text>`; });
 
@@ -404,13 +426,15 @@ function renderGoals() {
   const hit = `<rect id="hoverHit" x="${pl}" y="${pt}" width="${plotW}" height="${plotH}" fill="transparent"/>`;
 
   host.style.position = 'relative';
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${grid}${bars}${lines}${dots}${vlabels}${raxis}${xlab}${guide}${hoverDots}${hit}</svg><div class="charttip" id="charttip" style="display:none"></div>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${grid}${bars}${maLine}${lines}${dots}${vlabels}${raxis}${xlab}${guide}${hoverDots}${hit}</svg><div class="charttip" id="charttip" style="display:none"></div>`;
 
   const bucketWord = goalsView === 'D' ? 'day' : goalsView === 'W' ? 'week' : 'month';
   legend.innerHTML = goalSeries.map(s => {
     const cur = s.cum[N - 1], next = GOAL_TIERS.find(t => cur < t);
     return `<span class="it"><span class="sw" style="background:${s.color}"></span>${escapeHtml(s.name)} · <b>${+cur.toFixed(1)}h</b>${next ? ` → ${next}h` : ' · 100h ✓'}</span>`;
-  }).join('') + `<span class="it"><span class="sw" style="background:rgba(255,255,255,0.14)"></span>Total hours / ${bucketWord}</span>`;
+  }).join('') + `<span class="it"><span class="sw" style="background:rgba(255,255,255,0.14)"></span>Total hours / ${bucketWord}</span>` +
+    `<span class="it"><span style="width:16px;border-top:3px dotted rgba(255,255,255,0.75)"></span>${maN}-${bucketWord} moving avg</span>`;
+  renderGoalsStat(cur, bucketWord, maN);
 
   // ---- interactivity: hover guide + tooltip ----
   const svg = host.querySelector('svg');
@@ -442,7 +466,9 @@ function renderGoals() {
 
     tip.innerHTML = `<div class="tdate">${buckets[k].label}</div>` +
       `<div class="trow"><span class="sw" style="background:${s.color}"></span>${escapeHtml(s.name)}<b>${+cumAt(s, k).toFixed(1)}h</b></div>` +
-      `<div class="trow ttot">Total this ${bucketWord}<b>${totals[k]}h</b></div>`;
+      `<div class="trow ttot">Total this ${bucketWord}<b>${totals[k]}h</b></div>` +
+      (k === nB - 1 ? `<div class="trow ttot">On pace for<b>~${cur.proj}h</b></div>` : '') +
+      (ma[k] != null ? `<div class="trow ttot">${maN}-${bucketWord} avg${k === nB - 1 ? ' (projected)' : ''}<b>${ma[k]}h</b></div>` : '');
     tip.style.display = '';
     tip.style.left = (gx / W * rect.width) + 'px';
     tip.style.top = (py / H * rect.height) + 'px';
@@ -455,6 +481,69 @@ function renderGoals() {
   svg.addEventListener('mousemove', move);
   svg.addEventListener('mouseleave', leave);
 }
+// Headline progress: avg hours/week over the last n complete (Mon–Sun) weeks vs the n before
+// (n = 4, or fewer while history is short). Independent of the D/W/M view.
+function renderGoalsStat(cur, bucketWord, maN) {
+  const host = el('goalsStat'), N = goalDates.length;
+  const fmtPct = p => p == null ? '' : `<b class="${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '▲ +' : p < 0 ? '▼ ' : ''}${p}%</b>`;
+  const unitName = bucketWord === 'day' ? 'Today' : `This ${bucketWord}`;
+  const curLine = !cur.n ? '' : `<div>${unitName} so far <b>${cur.soFar}h</b>` +
+    `<span class="muted">vs ${cur.avgToDate}h avg by this point in the last ${cur.n} ${bucketWord}${cur.n > 1 ? 's' : ''}</span>` +
+    `${fmtPct(cur.avgToDate ? Math.round((cur.soFar - cur.avgToDate) / cur.avgToDate * 100) : null)}` +
+    `<span class="muted">· on pace for ~${cur.proj}h</span></div>`;
+  const curMon = N - 1 - ((goalDates[N - 1].getDay() + 6) % 7);          // index of this week's Monday
+  const firstMon = goalDates.findIndex(d => d.getDay() === 1);           // first week fully tracked
+  const weeks = firstMon < 0 || curMon <= firstMon ? 0 : (curMon - firstMon) / 7;
+  const n = Math.min(4, Math.floor(weeks / 2));
+  if (n < 1) { host.innerHTML = '<div><span class="muted" style="margin-left:0">Trend vs earlier weeks appears after 2 complete weeks.</span></div>' + curLine; return; }
+  const sumWeeks = (fromWeek, count) => {           // fromWeek: 1 = last complete week
+    let s = 0;
+    for (let w = fromWeek; w < fromWeek + count; w++) for (let d = 0; d < 7; d++) s += goalDayHours[curMon - 7 * w + d] || 0;
+    return s / count;
+  };
+  const recent = sumWeeks(1, n), prior = sumWeeks(n + 1, n);
+  const pct = prior ? Math.round((recent - prior) / prior * 100) : null;
+  host.innerHTML = `<div>Avg <b>${+recent.toFixed(1)}h</b>/week over the last ${n} week${n > 1 ? 's' : ''} ${fmtPct(pct)}` +
+    `<span class="muted">vs ${+prior.toFixed(1)}h/week in the ${n} before</span></div>` + curLine;
+}
+
+// The current (in-progress) day/week/month vs the same point in up to `maxN` previous units
+// ("same point" = same weekday / day-of-month and same time of day), so quieter weekends
+// don't skew it. proj = so far + what those units typically added after this point.
+function currentPace(maxN) {
+  const N = goalDates.length, today = N - 1;
+  const now = new Date(), cutoff = Math.floor((now.getHours() * 60 + now.getMinutes()) / 30);
+  const upTo = i => goalDaySlots[i].filter(s => s < cutoff).length * 0.5;      // hours by this time of day
+  const sum = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += goalDayHours[i] || 0; return s; };
+  // [start index, length] of each previous unit; off = today's day offset within its unit
+  let units = [], off, curStart;
+  if (goalsView === 'D') {
+    off = 0; curStart = today;
+    for (let j = 1; j <= maxN; j++) units.push([today - j, 1]);
+  } else if (goalsView === 'W') {
+    off = (goalDates[today].getDay() + 6) % 7; curStart = today - off;
+    for (let j = 1; j <= maxN; j++) units.push([curStart - 7 * j, 7]);
+  } else {
+    const t = goalDates[today]; off = t.getDate() - 1; curStart = today - off;
+    for (let j = 1; j <= maxN; j++) {
+      const first = new Date(t.getFullYear(), t.getMonth() - j, 1);
+      const len = new Date(t.getFullYear(), t.getMonth() - j + 1, 0).getDate();
+      units.push([Math.round((first - goalDates[0]) / DAY), len]);
+    }
+  }
+  units = units.filter(([st]) => st >= 0);                                     // fully tracked only
+  const soFar = sum(Math.max(0, curStart), today) + upTo(today);
+  if (!units.length) return { n: 0, soFar, proj: +soFar.toFixed(1) };
+  let toDate = 0, full = 0;
+  units.forEach(([st, len]) => {
+    toDate += off < len ? sum(st, st + off) + upTo(st + off) : sum(st, st + len);
+    full += sum(st, st + len);
+  });
+  const avgToDate = toDate / units.length, avgFull = full / units.length;
+  return { n: units.length, soFar: +soFar.toFixed(1), avgToDate: +avgToDate.toFixed(1),
+           proj: +(soFar + Math.max(0, avgFull - avgToDate)).toFixed(1) };
+}
+
 document.querySelectorAll('#viewSeg button').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('#viewSeg button').forEach(x => x.classList.remove('on'));
