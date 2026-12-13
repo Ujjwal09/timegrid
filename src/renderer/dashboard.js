@@ -278,16 +278,37 @@ function buildGoalSeries(all, active) {
   }).sort((a, b) => b.cum[b.cum.length - 1] - a.cum[a.cum.length - 1]);
 }
 
-// Aggregate hours per category (0.5h per slot) + progress bars toward goal tiers.
+// Hours per category (0.5h per slot) within the selected month + progress bars toward goal
+// tiers, with a ‹ month › selector (earliest tracked month .. this month).
 function renderGoalsBars(all) {
-  const hours = {};
-  Object.values(all).forEach(day => Object.values(day).forEach(t => {
-    const name = catOf(t) || '(untagged)';
-    hours[name] = (hours[name] || 0) + 0.5;
-  }));
+  const now = new Date(), thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const keys = Object.keys(all).sort();
+  const first = keys.length ? new Date(keys[0] + 'T00:00:00') : thisMonth;
+  const firstMonth = new Date(first.getFullYear(), first.getMonth(), 1);
+  const month = new Date(thisMonth);
+  const render = () => {
+    const prefix = keyOf(month).slice(0, 8);                       // "YYYY-MM-"
+    el('cgMonthLbl').textContent = month.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+    el('cgThisTag').style.visibility = +month === +thisMonth ? 'visible' : 'hidden';
+    el('cgPrev').disabled = month <= firstMonth;
+    el('cgNext').disabled = month >= thisMonth;
+    const hours = {};
+    keys.filter(k => k.startsWith(prefix)).forEach(k => Object.values(all[k]).forEach(t => {
+      const name = catOf(t) || '(untagged)';
+      hours[name] = (hours[name] || 0) + 0.5;
+    }));
+    renderGoalRows(hours, el('cgMonthLbl').textContent);
+  };
+  el('cgPrev').onclick = () => { month.setMonth(month.getMonth() - 1); render(); };
+  el('cgNext').onclick = () => { month.setMonth(month.getMonth() + 1); render(); };
+  render();
+}
+
+function renderGoalRows(hours, monthLabel) {
   const topics = Object.entries(hours).sort((a, b) => b[1] - a[1]);
   const host = el('goals');
-  if (!topics.length) { host.innerHTML = '<div class="empty">No topics yet — set a topic in the tracker, then tick slots.</div>'; return; }
+  if (!topics.length) { host.innerHTML = `<div class="empty">No hours logged in ${monthLabel}.</div>`; return; }
+  const monthTotal = topics.reduce((s, [, h]) => s + h, 0);
 
   const maxTier = GOAL_TIERS[GOAL_TIERS.length - 1];
   host.innerHTML = topics.map(([name, h]) => {
@@ -301,7 +322,7 @@ function renderGoalsBars(all) {
       <div class="top">
         <span class="swatch" style="background:${col}"></span>
         <span class="name">${escapeHtml(name)}</span>
-        <span class="hrs"><b>${h}</b> h</span>
+        <span class="hrs"><b>${h}</b> h · ${Math.round(h / monthTotal * 100)}%</span>
         <span class="tier">${tierLabel}</span>
       </div>
       <div class="track"><i style="width:${width}%;background:${col}"></i></div>
